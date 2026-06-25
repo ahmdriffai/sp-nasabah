@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Nasabah {
+  id              String            @id @default(cuid())
+  nama            String
+  nik             String            @unique
+  nomorRekening   String            @unique
+  email           String?
+  telepon         String?
+  alamat          String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  suratPeringatan SuratPeringatan[]
+
+  @@map("nasabah")
+}
+
+enum JenisSP {
+  SP1
+  SP2
+  SP3
+}
+
+enum StatusSP {
+  DRAFT
+  MENUNGGU_APPROVAL
+  DISETUJUI
+  DITOLAK
+  TERKIRIM
+  SELESAI
+}
+
+enum MetodePengiriman {
+  POS
+  EMAIL
+  LANGSUNG
+}
+
+enum Role {
+  PETUGAS
+  ATASAN
+}
+
+model User {
+  id        String   @id @default(cuid())
+  nama      String
+  email     String   @unique
+  password  String
+  role      Role     @default(PETUGAS)
+  aktif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model SuratPeringatan {
+  id                String            @id @default(cuid())
+  nomorSurat        String            @unique
+  nasabahId         String
+  nasabah           Nasabah           @relation(fields: [nasabahId], references: [id], onDelete: Cascade)
+
+  // Penentuan level SP
+  hariKeterlambatan Int
+  jenis             JenisSP
+  alasan            String
+  tanggalSurat      DateTime
+  tanggalJatuhTempo DateTime          // jatuh tempo pembayaran nasabah
+
+  // Approval
+  status            StatusSP          @default(DRAFT)
+  approvedBy        String?
+  approvedAt        DateTime?
+  catatanApproval   String?
+
+  // Pengiriman
+  tanggalKirim      DateTime?
+  metodePengiriman  MetodePengiriman?
+  noResi            String?
+  buktiKirim        String?
+  buktiTandaTerima  String?
+
+  catatan           String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@map("surat_peringatan")
+}
